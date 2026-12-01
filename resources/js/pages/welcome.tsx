@@ -43,15 +43,10 @@ import {
     type EventStatus,
     type TourismEvent,
 } from '@/lib/turismo67';
+import { profileAreaLabels, useWelcomePage } from '@/hooks/use-welcome-page';
 
 type PanelRole = 'organizer' | 'curator' | 'admin';
 type Profile = 'visitor' | PanelRole;
-
-const profileAreaLabels: Record<PanelRole, string> = {
-    organizer: 'Organizador',
-    curator: 'Curador',
-    admin: 'Admin',
-};
 
 const categoryColors: Record<string, string> = {
     Música: 'bg-[#f7e8d9] text-[#9a4e26]',
@@ -1002,6 +997,45 @@ function OrganizerPanel({
                         />
                     </label>
                 </div>
+                <div className="mb-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
+                    <label className="flex min-w-0 items-center gap-3 rounded-xl bg-white px-4 py-3 ring-1 ring-[#e8e6dc] dark:bg-[#173332] dark:ring-[#2f4b46]">
+                        <Search size={17} className="shrink-0 text-[#72827b]" />
+                        <input
+                            type="search"
+                            value={eventSearch}
+                            onChange={(change) =>
+                                setEventSearch(change.target.value)
+                            }
+                            placeholder="Buscar por evento ou local"
+                            aria-label="Buscar nos seus envios"
+                            className="min-w-0 flex-1 border-0 bg-transparent text-sm text-[#17383a] outline-none placeholder:text-[#98a29a] focus:ring-0 dark:text-[#f3f0e5] dark:placeholder:text-[#98aaa1]"
+                        />
+                    </label>
+                    <label className="flex items-center gap-3 rounded-xl bg-white px-4 py-3 ring-1 ring-[#e8e6dc] dark:bg-[#173332] dark:ring-[#2f4b46]">
+                        <Filter size={16} className="shrink-0 text-[#72827b]" />
+                        <select
+                            value={eventStatusFilter}
+                            onChange={(change) =>
+                                setEventStatusFilter(
+                                    change.target.value as
+                                        | EventStatus
+                                        | 'Todos',
+                                )
+                            }
+                            aria-label="Filtrar seus envios por status"
+                            className="w-full cursor-pointer border-0 bg-transparent text-sm text-[#52655d] outline-none focus:ring-0 dark:text-[#d2dacf]"
+                        >
+                            <option value="Todos">Todos os status</option>
+                            <option value="Pendente">Pendente</option>
+                            <option value="Aprovado">Aprovado</option>
+                            <option value="Reprovado">Reprovado</option>
+                        </select>
+                        <ChevronDown
+                            size={14}
+                            className="pointer-events-none -ml-6 shrink-0 text-[#72827b]"
+                        />
+                    </label>
+                </div>
                 <div className="overflow-hidden rounded-[20px] border border-[#e8e6dc] bg-white dark:border-[#2f4b46] dark:bg-[#173332]">
                     {filteredEvents.length ? (
                         filteredEvents.map((event) => (
@@ -1204,7 +1238,7 @@ function CuratorPanel({
                         }
                         placeholder="Buscar por evento ou organizador"
                         aria-label="Buscar eventos da curadoria"
-                        className="min-w-0 flex-1 border-0 bg-transparent text-sm text-[#17383a] outline-none placeholder:text-[#98a29a] focus:ring-0 dark:text-[#f3f0e5] dark:placeholder:text-[#98aaa1]"
+                        className="min-w-0 flex-1 border-0 bg-transparent text-sm text-[#17383a] outline-none placeholder:text-[#9aa39a] focus:ring-0 dark:text-[#f3f0e5] dark:placeholder:text-[#98aaa1]"
                     />
                 </label>
                 {tab === 'all' && (
@@ -1920,7 +1954,7 @@ function EventFormModal({
                             required
                             maxLength={100}
                             placeholder="Ex.: Festival de música do Cerrado"
-                            className="w-full rounded-xl border border-[#dfe3d8] bg-white px-3.5 py-3 text-sm text-[#254542] outline-none focus:border-[#d58765] dark:border-[#425c55] dark:bg-[#203d39] dark:text-[#f3f0e5]"
+                            className="w-full rounded-xl border border-[#dfe3d8] bg-white px-3.5 py-3 text-sm text-[#254542] outline-none placeholder:text-[#9aa39a] focus:border-[#d58765] dark:border-[#425c55] dark:bg-[#203d39] dark:text-[#f3f0e5]"
                         />
                     </label>
                     <label>
@@ -1997,7 +2031,7 @@ function EventFormModal({
                             required
                             maxLength={100}
                             placeholder="Nome do espaço ou endereço"
-                            className="w-full rounded-xl border border-[#dfe3d8] bg-white px-3.5 py-3 text-sm text-[#254542] outline-none focus:border-[#d58765] dark:border-[#425c55] dark:bg-[#203d39] dark:text-[#f3f0e5]"
+                            className="w-full rounded-xl border border-[#dfe3d8] bg-white px-3.5 py-3 text-sm text-[#254542] outline-none placeholder:text-[#9aa39a] focus:border-[#d58765] dark:border-[#425c55] dark:bg-[#203d39] dark:text-[#f3f0e5]"
                         />
                     </label>
                     <label>
@@ -2012,7 +2046,7 @@ function EventFormModal({
                             required
                             maxLength={150}
                             placeholder="Rua, número e bairro"
-                            className="w-full rounded-xl border border-[#dfe3d8] bg-white px-3.5 py-3 text-sm text-[#254542] outline-none focus:border-[#d58765] dark:border-[#425c55] dark:bg-[#203d39] dark:text-[#f3f0e5]"
+                            className="w-full rounded-xl border border-[#dfe3d8] bg-white px-3.5 py-3 text-sm text-[#254542] outline-none placeholder:text-[#9aa39a] focus:border-[#d58765] dark:border-[#425c55] dark:bg-[#203d39] dark:text-[#f3f0e5]"
                         />
                     </label>
                     <label className="sm:col-span-2">

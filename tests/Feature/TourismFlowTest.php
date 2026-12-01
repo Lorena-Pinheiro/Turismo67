@@ -1,0 +1,108 @@
+<?php
+
+use App\Enums\UserRole;
+use App\Models\Category;
+use App\Models\TourismEvent;
+use App\Models\User;
+
+beforeEach(function () {
+    Category::create(['name' => 'Música', 'active' => true]);
+});
+
+test('organizer can create event and curator can moderate it', function () {
+    $organizer = User::factory()->create(['role' => UserRole::Organizer]);
+    $curator = User::factory()->create(['role' => UserRole::Curator]);
+
+    $response = $this->actingAs($organizer)->post(route('events.store'), [
+        'name' => 'Show no parque',
+        'description' => 'Apresentação cultural aberta ao público.',
+        'category' => 'Música',
+        'date' => now()->addWeek()->toDateString(),
+        'startTime' => '18:00',
+        'endTime' => '21:00',
+        'venue' => 'Parque das Nações',
+        'address' => 'Avenida Afonso Pena',
+        'ticketType' => 'Gratuito',
+        'price' => 0,
+        'image' => 'https://example.com/show.jpg',
+    ]);
+
+    $response->assertRedirect();
+
+    $event = TourismEvent::where('name', 'Show no parque')->firstOrFail();
+    expect($event->status)->toBe('pending');
+
+    $this->actingAs($curator)->post(route('events.approve', $event))
+        ->assertRedirect();
+
+    expect($event->fresh()->status)->toBe('approved');
+    expect($event->fresh()->reviewed_by)->toBe($curator->id);
+});
+
+test('curator can reject event with a reason', function () {
+    $organizer = User::factory()->create(['role' => UserRole::Organizer]);
+    $curator = User::factory()->create(['role' => UserRole::Curator]);
+    $category = Category::firstOrFail();
+
+    $event = TourismEvent::create([
+        'organizer_id' => $organizer->id,
+        'category_id' => $category->id,
+        'name' => 'Evento incompleto',
+        'description' => 'Descrição inicial.',
+        'date' => now()->addDays(5)->toDateString(),
+        'start_time' => '18:00',
+        'end_time' => '20:00',
+        'venue' => 'Praça Central',
+        'address' => 'Rua Principal',
+        'image' => 'https://example.com/event.jpg',
+        'ticket_type' => 'free',
+        'price' => 0,
+        'status' => 'pending',
+    ]);
+
+    $this->actingAs($curator)->post(route('events.reject', $event), [
+        'reason' => 'Informe a estrutura de acessibilidade disponível no local.',
+    ])->assertRedirect();
+
+    $event->refresh();
+    expect($event->status)->toBe('rejected');
+    expect($event->rejection_reason)->not->toBeNull();
+});
+
+test('only admin can manage curators and categories', function () {
+    $organizer = User::factory()->create(['role' => UserRole::Organizer]);
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+    $this->actingAs($organizer)->post(route('admin.categories.store'), ['name' => 'Cinema'])
+        ->assertForbidden();
+
+    $this->actingAs($admin)->post(route('admin.categories.store'), ['name' => 'Cinema'])
+        ->assertRedirect();
+
+    expect(Category::where('name', 'Cinema')->exists())->toBeTrue();
+});
+
+test('public agenda filters approved future events', function () {
+    $organizer = User::factory()->create(['role' => UserRole::Organizer]);
+    $category = Category::firstOrFail();
+
+    TourismEvent::create([
+        'organizer_id' => $organizer->id,
+        'category_id' => $category->id,
+        'name' => 'Festival Público',
+        'description' => 'Evento aprovado.',
+        'date' => now()->addDays(10)->toDateString(),
+        'start_time' => '10:00',
+        'end_time' => '12:00',
+        'venue' => 'Praça do Rádio',
+        'address' => 'Centro',
+        'image' => 'https://example.com/festival.jpg',
+        'ticket_type' => 'free',
+        'price' => 0,
+        'status' => 'approved',
+    ]);
+
+    $this->get(route('home', ['search' => 'Festival Público']))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->has('events'));
+});

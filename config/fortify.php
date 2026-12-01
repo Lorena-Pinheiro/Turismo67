@@ -3,7 +3,6 @@
 use Laravel\Fortify\Features;
 
 return [
-
     /*
     |--------------------------------------------------------------------------
     | Fortify Guard
@@ -74,6 +73,12 @@ return [
     */
 
     'home' => '/',
+
+    'redirects' => [
+        'login' => '/',
+        'register' => '/',
+        'email-verification' => '/dashboard',
+    ],
 
     /*
     |--------------------------------------------------------------------------
@@ -173,5 +178,4 @@ return [
             'confirmPassword' => true,
         ]),
     ],
-
 ];
