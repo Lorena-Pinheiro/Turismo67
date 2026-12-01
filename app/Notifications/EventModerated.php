@@ -10,7 +10,9 @@ class EventModerated extends Notification
 {
     use Queueable;
 
-    public function __construct(private TourismEvent $event) {}
+    public function __construct(private TourismEvent $event)
+    {
+    }
 
     public function via(object $notifiable): array
     {

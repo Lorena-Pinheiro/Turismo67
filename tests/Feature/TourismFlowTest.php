@@ -104,5 +104,5 @@ test('public agenda filters approved future events', function () {
 
     $this->get(route('home', ['search' => 'Festival Público']))
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->has('events'));
+        ->assertInertia(fn($page) => $page->has('events'));
 });

@@ -11,9 +11,22 @@ class TourismEvent extends Model
     use HasFactory;
 
     protected $fillable = [
-        'organizer_id', 'category_id', 'reviewed_by', 'name', 'description',
-        'date', 'start_time', 'end_time', 'venue', 'address', 'image',
-        'ticket_type', 'price', 'status', 'rejection_reason', 'featured',
+        'organizer_id',
+        'category_id',
+        'reviewed_by',
+        'name',
+        'description',
+        'date',
+        'start_time',
+        'end_time',
+        'venue',
+        'address',
+        'image',
+        'ticket_type',
+        'price',
+        'status',
+        'rejection_reason',
+        'featured',
     ];
 
     protected function casts(): array

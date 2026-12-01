@@ -21,7 +21,7 @@ class HomeController extends Controller
             ->orderByDesc('featured')
             ->orderBy('date');
 
-        if (! $user) {
+        if (!$user) {
             $eventQuery->where('status', 'approved')
                 ->whereDate('date', '>=', now()->toDateString());
         } elseif ($user->role === UserRole::Organizer) {
@@ -38,7 +38,7 @@ class HomeController extends Controller
         }
 
         if ($category = trim((string) $request->query('category'))) {
-            $eventQuery->whereHas('category', fn ($query) => $query->where('name', $category));
+            $eventQuery->whereHas('category', fn($query) => $query->where('name', $category));
         }
 
         if ($date = trim((string) $request->query('date'))) {
