@@ -101,7 +101,20 @@ class HomeController extends Controller
         return Inertia::render('welcome', [
             'events' => $events,
             'categories' => $categories,
+            'categoryIds' => Category::where('active', true)
+                ->orderBy('name')
+                ->pluck('id', 'name'),
             'curators' => $curators,
+            'notifications' => $user
+                ? $user->unreadNotifications()->latest()->limit(20)->get()->map(fn ($notification): array => [
+                    'id' => $notification->id,
+                    'message' => $notification->data['message'] ?? 'Seu evento foi atualizado.',
+                    'status' => $notification->data['status'] ?? null,
+                    'eventName' => $notification->data['event_name'] ?? null,
+                    'rejectionReason' => $notification->data['rejection_reason'] ?? null,
+                    'createdAt' => $notification->created_at?->toISOString(),
+                ])
+                : [],
             'filters' => [
                 'search' => $request->query('search'),
                 'category' => $request->query('category'),

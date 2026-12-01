@@ -5,6 +5,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ModerationController;
+use App\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -25,6 +26,7 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('/admin/categories/{category}/toggle', [AdminController::class, 'toggleCategory'])->name('admin.categories.toggle');
     Route::delete('/admin/categories/{category}', [AdminController::class, 'destroyCategory'])->name('admin.categories.destroy');
     Route::patch('/admin/events/{event}/featured', [AdminController::class, 'toggleFeatured'])->name('admin.events.featured');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {

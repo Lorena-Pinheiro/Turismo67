@@ -17,6 +17,7 @@ export type TourismEvent = {
     organizer: string;
     reviewedBy?: string;
     rejectionReason?: string;
+    featured?: boolean;
 };
 
 export type EventDraft = Omit<

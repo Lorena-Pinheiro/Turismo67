@@ -1,9 +1,10 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head, Link, router } from '@inertiajs/react';
 import {
     ArrowDownRight,
     ArrowLeft,
     ArrowRight,
     ArrowUpRight,
+    Bell,
     CalendarDays,
     Check,
     ChevronDown,
@@ -35,18 +36,41 @@ import { toast } from 'sonner';
 import {
     dateFromToday,
     formatEventDate,
-    MOCK_CATEGORIES,
-    MOCK_CURATORS,
-    MOCK_EVENTS,
     type Curator,
     type EventDraft,
     type EventStatus,
     type TourismEvent,
 } from '@/lib/turismo67';
 import { profileAreaLabels } from '@/hooks/use-welcome-page';
+import {
+    store as storeEvent,
+    update as updateEvent,
+    destroy as destroyEvent,
+} from '@/actions/App/Http/Controllers/EventController';
+import {
+    approve as approveEvent,
+    reject as rejectEvent,
+} from '@/actions/App/Http/Controllers/ModerationController';
+import {
+    storeCurator,
+    toggleCurator,
+    storeCategory,
+    destroyCategory,
+    toggleFeatured,
+} from '@/actions/App/Http/Controllers/AdminController';
+import { markRead as markNotificationRead } from '@/actions/App/Http/Controllers/NotificationController';
 
 type PanelRole = 'organizer' | 'curator' | 'admin';
 type Profile = 'visitor' | PanelRole;
+
+type AppNotification = {
+    id: string;
+    message: string;
+    status: 'pending' | 'approved' | 'rejected' | null;
+    eventName: string | null;
+    rejectionReason: string | null;
+    createdAt: string | null;
+};
 
 const categoryColors: Record<string, string> = {
     Música: 'bg-[#f7e8d9] text-[#9a4e26]',
@@ -244,12 +268,20 @@ function SiteHeader({
     onHome,
     onDemoOpen,
     onSignOut,
+    notifications,
+    notificationsOpen,
+    onNotificationsToggle,
+    onNotificationRead,
 }: {
     profile: Profile;
     authenticated: boolean;
     onHome: () => void;
     onDemoOpen: () => void;
     onSignOut: () => void;
+    notifications: AppNotification[];
+    notificationsOpen: boolean;
+    onNotificationsToggle: () => void;
+    onNotificationRead: (id: string) => void;
 }) {
     return (
         <header className="sticky top-0 z-30 border-b border-[#e9e7dd]/90 bg-[#fbfaf6]/95 backdrop-blur-xl dark:border-[#314a46] dark:bg-[#112a29]/95">
@@ -269,15 +301,66 @@ function SiteHeader({
                 ) : (
                     <div className="flex items-center gap-2">
                         {authenticated ? (
-                            <Link
-                                href={logout().url}
-                                method="post"
-                                as="button"
-                                className="inline-flex items-center gap-2 rounded-full bg-[#193b3c] px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#285552]"
-                            >
-                                Sair
-                                <LogOut size={14} />
-                            </Link>
+                            <>
+                                <div className="relative">
+                                    <button
+                                        type="button"
+                                        onClick={onNotificationsToggle}
+                                        className="relative inline-flex size-10 items-center justify-center rounded-full bg-[#eef1e8] text-[#3e5c55] dark:bg-[#294744] dark:text-[#dce4da]"
+                                        aria-label="Notificações"
+                                    >
+                                        <Bell size={16} />
+                                        {notifications.length > 0 && (
+                                            <span className="absolute -top-1 -right-1 flex size-5 items-center justify-center rounded-full bg-[#d96341] text-[9px] font-bold text-white">
+                                                {notifications.length}
+                                            </span>
+                                        )}
+                                    </button>
+                                    {notificationsOpen && (
+                                        <div className="absolute top-12 right-0 w-[min(340px,calc(100vw-40px))] rounded-2xl border border-[#e7e6dc] bg-white p-2 shadow-xl dark:border-[#38544e] dark:bg-[#173332]">
+                                            {notifications.length === 0 ? (
+                                                <p className="px-3 py-5 text-center text-xs text-[#849087]">
+                                                    Nenhuma notificação nova.
+                                                </p>
+                                            ) : (
+                                                notifications.map((notification) => (
+                                                    <button
+                                                        key={notification.id}
+                                                        type="button"
+                                                        onClick={() =>
+                                                            onNotificationRead(
+                                                                notification.id,
+                                                            )
+                                                        }
+                                                        className="block w-full rounded-xl px-3 py-3 text-left hover:bg-[#f7f6f1] dark:hover:bg-[#203d39]"
+                                                    >
+                                                        <span className="block text-xs font-semibold text-[#294a45] dark:text-[#f3f0e5]">
+                                                            {notification.eventName}
+                                                        </span>
+                                                        <span className="mt-1 block text-[11px] leading-4 text-[#718078] dark:text-[#b2c0ba]">
+                                                            {notification.message}
+                                                        </span>
+                                                        {notification.rejectionReason && (
+                                                            <span className="mt-1 block text-[10px] text-[#a64c3c]">
+                                                                {notification.rejectionReason}
+                                                            </span>
+                                                        )}
+                                                    </button>
+                                                ))
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                                <Link
+                                    href={logout().url}
+                                    method="post"
+                                    as="button"
+                                    className="inline-flex items-center gap-2 rounded-full bg-[#193b3c] px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#285552]"
+                                >
+                                    Sair
+                                    <LogOut size={14} />
+                                </Link>
+                            </>
                         ) : (
                             <button
                                 type="button"
@@ -865,19 +948,23 @@ function MetricCard({
 
 function OrganizerPanel({
     events,
+    organizerName,
     onCreate,
     onEdit,
+    onDelete,
 }: {
     events: TourismEvent[];
+    organizerName: string;
     onCreate: () => void;
     onEdit: (event: TourismEvent) => void;
+    onDelete: (id: number) => void;
 }) {
     const [eventSearch, setEventSearch] = useState('');
     const [eventStatusFilter, setEventStatusFilter] = useState<
         EventStatus | 'Todos'
     >('Todos');
     const ownEvents = events.filter(
-        (event) => event.organizer === 'Marina Costa',
+        (event) => event.organizer === organizerName,
     );
     const filteredEvents = useMemo(() => {
         const query = eventSearch.trim().toLocaleLowerCase('pt-BR');
@@ -1088,6 +1175,13 @@ function OrganizerPanel({
                                         <ArrowRight size={14} />
                                     </button>
                                 )}
+                                <button
+                                    type="button"
+                                    onClick={() => onDelete(event.id)}
+                                    className="inline-flex shrink-0 items-center justify-center rounded-full px-3 py-2 text-xs font-semibold text-[#a64c3c] hover:bg-[#fbefec]"
+                                >
+                                    Excluir
+                                </button>
                             </article>
                         ))
                     ) : (
@@ -1426,6 +1520,7 @@ function AdminPanel({
     onToggleCurator,
     onAddCategory,
     onRemoveCategory,
+    onToggleFeatured,
 }: {
     events: TourismEvent[];
     curators: Curator[];
@@ -1436,6 +1531,7 @@ function AdminPanel({
     onToggleCurator: (id: number) => void;
     onAddCategory: (name: string) => void;
     onRemoveCategory: (name: string) => void;
+    onToggleFeatured: (id: number) => void;
 }) {
     const [curatorModal, setCuratorModal] = useState(false);
     const [selectedEvent, setSelectedEvent] = useState<TourismEvent | null>(
@@ -1669,6 +1765,21 @@ function AdminPanel({
                                                 <StatusBadge
                                                     status={event.status}
                                                 />
+                                                {event.status === 'Aprovado' && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            onToggleFeatured(
+                                                                event.id,
+                                                            )
+                                                        }
+                                                        className="ml-2 text-[10px] font-semibold text-[#b25435] hover:text-[#873d28]"
+                                                    >
+                                                        {event.featured
+                                                            ? 'Remover destaque'
+                                                            : 'Destacar'}
+                                                    </button>
+                                                )}
                                             </td>
                                         </tr>
                                     ))
@@ -1875,8 +1986,9 @@ function EventFormModal({
     event?: TourismEvent;
     categories: string[];
     onClose: () => void;
-    onSave: (draft: EventDraft, id?: number) => void;
+    onSave: (draft: EventDraft, id?: number, imageFile?: File) => void;
 }) {
+    const [imageFile, setImageFile] = useState<File>();
     const [draft, setDraft] = useState<EventDraft>(() =>
         event
             ? {
@@ -1932,7 +2044,7 @@ function EventFormModal({
                         );
                         return;
                     }
-                    onSave(draft, event?.id);
+                    onSave(draft, event?.id, imageFile);
                 }}
                 className="space-y-4"
             >
@@ -2126,6 +2238,7 @@ function EventFormModal({
                             onChange={(change) => {
                                 const file = change.target.files?.[0];
                                 if (file) {
+                                    setImageFile(file);
                                     updateDraft(
                                         'image',
                                         URL.createObjectURL(file),
@@ -2446,15 +2559,27 @@ export default function Welcome({
     showOrganizerRegister = false,
     passwordRules,
     auth,
+    events: initialEvents = [],
+    categories: initialCategories = [],
+    curators: initialCurators = [],
+    categoryIds = {},
+    notifications: initialNotifications = [],
 }: {
     showOrganizerLogin?: boolean;
     showOrganizerRegister?: boolean;
     passwordRules?: string;
     auth?: { user: { id: number; name: string; role: PanelRole } | null };
+    events?: TourismEvent[];
+    categories?: string[];
+    curators?: Curator[];
+    categoryIds?: Record<string, number>;
+    notifications?: AppNotification[];
 }) {
-    const [events, setEvents] = useState(MOCK_EVENTS);
-    const [curators, setCurators] = useState(MOCK_CURATORS);
-    const [categories, setCategories] = useState(MOCK_CATEGORIES);
+    const [events, setEvents] = useState(initialEvents);
+    const [curators, setCurators] = useState(initialCurators);
+    const [categories, setCategories] = useState(initialCategories);
+    const [notifications, setNotifications] = useState(initialNotifications);
+    const [notificationsOpen, setNotificationsOpen] = useState(false);
     const [profile, setProfile] = useState<Profile>(
         auth?.user?.role ?? 'visitor',
     );
@@ -2492,12 +2617,38 @@ export default function Welcome({
         setRegistrationOpen(showOrganizerRegister);
     }, [auth?.user, showOrganizerLogin, showOrganizerRegister]);
 
+    useEffect(() => {
+        setEvents(initialEvents);
+        setCurators(initialCurators);
+        setCategories(initialCategories);
+        setNotifications(initialNotifications);
+    }, [initialEvents, initialCurators, initialCategories, initialNotifications]);
+
     function openAccess() {
         setAccessOpen(true);
     }
 
-    function saveEvent(draft: EventDraft, id?: number) {
+    function saveEvent(draft: EventDraft, id?: number, imageFile?: File) {
+        const payload: Record<string, string | number | File> = {
+            name: draft.name,
+            description: draft.description,
+            category: draft.category,
+            date: draft.date,
+            startTime: draft.startTime,
+            endTime: draft.endTime,
+            venue: draft.venue,
+            address: draft.address,
+            ticketType: draft.ticketType,
+            price: draft.price,
+        };
+        if (imageFile) payload.image = imageFile;
+        else if (draft.image) payload.image = draft.image;
+
         if (id) {
+            router.post(updateEvent.url(id), { ...payload, _method: 'put' }, {
+                forceFormData: Boolean(imageFile),
+                preserveScroll: true,
+            });
             setEvents((current) =>
                 current.map((event) =>
                     event.id === id
@@ -2513,6 +2664,10 @@ export default function Welcome({
             );
             toast.success('Evento corrigido e enviado para nova análise.');
         } else {
+            router.post(storeEvent.url(), payload, {
+                forceFormData: Boolean(imageFile),
+                preserveScroll: true,
+            });
             setEvents((current) => [
                 {
                     ...draft,
@@ -2542,6 +2697,7 @@ export default function Welcome({
     }
 
     function addCurator(name: string, email: string) {
+        router.post(storeCurator.url(), { name, email }, { preserveScroll: true });
         setCurators((current) => [
             ...current,
             {
@@ -2566,6 +2722,7 @@ export default function Welcome({
             toast.error('Essa categoria já existe ou não é válida.');
             return;
         }
+        router.post(storeCategory.url(), { name }, { preserveScroll: true });
         setCategories((current) => [...current, name]);
         toast.success('Categoria adicionada.');
     }
@@ -2582,6 +2739,23 @@ export default function Welcome({
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
                     onDemoOpen={() => openAccess()}
+                    notifications={notifications}
+                    notificationsOpen={notificationsOpen}
+                    onNotificationsToggle={() =>
+                        setNotificationsOpen((current) => !current)
+                    }
+                    onNotificationRead={(id) => {
+                        router.post(markNotificationRead.url(id), {}, {
+                            preserveScroll: true,
+                            onSuccess: () =>
+                                setNotifications((current) =>
+                                    current.filter(
+                                        (notification) =>
+                                            notification.id !== id,
+                                    ),
+                                ),
+                        });
+                    }}
                     onSignOut={() => {
                         setProfile('visitor');
                         setViewingAgenda(false);
@@ -2621,8 +2795,19 @@ export default function Welcome({
                         {profile === 'organizer' ? (
                             <OrganizerPanel
                                 events={events}
+                                organizerName={auth?.user?.name ?? ''}
                                 onCreate={() => setEventForm(null)}
                                 onEdit={setEventForm}
+                                onDelete={(id) => {
+                                    router.delete(destroyEvent.url(id), {
+                                        preserveScroll: true,
+                                    });
+                                    setEvents((current) =>
+                                        current.filter(
+                                            (event) => event.id !== id,
+                                        ),
+                                    );
+                                }}
                             />
                         ) : profile === 'curator' ? (
                             <CuratorPanel
@@ -2636,6 +2821,7 @@ export default function Welcome({
                                     )
                                 }
                                 onApprove={(id) => {
+                                    router.post(approveEvent.url(id), {}, { preserveScroll: true });
                                     setEventStatus(
                                         id,
                                         'Aprovado',
@@ -2648,6 +2834,7 @@ export default function Welcome({
                                     );
                                 }}
                                 onReject={(id, reason) => {
+                                    router.post(rejectEvent.url(id), { reason }, { preserveScroll: true });
                                     setEventStatus(
                                         id,
                                         'Reprovado',
@@ -2674,6 +2861,8 @@ export default function Welcome({
                                 onTabChange={setAdminSection}
                                 onAddCurator={addCurator}
                                 onToggleCurator={(id) =>
+                                    {
+                                        router.patch(toggleCurator.url(id), {}, { preserveScroll: true });
                                     setCurators((current) =>
                                         current.map((curator) =>
                                             curator.id === id
@@ -2684,22 +2873,37 @@ export default function Welcome({
                                                 : curator,
                                         ),
                                     )
+                                    }
                                 }
                                 onAddCategory={addCategory}
-                                onRemoveCategory={(name) =>
+                                onRemoveCategory={(name) => {
+                                    const categoryId = categoryIds[name];
+                                    if (categoryId) {
+                                        router.delete(destroyCategory.url(categoryId), { preserveScroll: true });
+                                    }
                                     setCategories((current) =>
                                         current.filter(
                                             (category) => category !== name,
                                         ),
                                     )
-                                }
+                                }}
+                                onToggleFeatured={(id) => {
+                                    router.patch(toggleFeatured.url(id), {}, { preserveScroll: true });
+                                    setEvents((current) =>
+                                        current.map((event) =>
+                                            event.id === id
+                                                ? { ...event, featured: !event.featured }
+                                                : event,
+                                        ),
+                                    );
+                                }}
                             />
                         )}
                     </PanelLayout>
                 )}
                 {profile !== 'visitor' && !viewingAgenda && (
                     <footer className="border-t border-[#e9e6da] px-5 py-5 text-center text-[11px] text-[#849087] dark:border-[#314a46] dark:text-[#aebcb7]">
-                        Turismo67 · Dados demonstrativos para apresentação.
+                        Turismo67 · Agenda cultural de Campo Grande.
                     </footer>
                 )}
                 {selectedEvent && (

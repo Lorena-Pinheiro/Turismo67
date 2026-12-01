@@ -159,3 +159,53 @@ test('public agenda filters approved future events', function () {
         ->assertOk()
         ->assertInertia(fn ($page) => $page->has('events'));
 });
+
+test('event moderation creates an organizer database notification', function () {
+    $organizer = User::factory()->create(['role' => UserRole::Organizer]);
+    $curator = User::factory()->create(['role' => UserRole::Curator]);
+    $category = Category::firstOrFail();
+
+    $event = TourismEvent::factory()->create([
+        'organizer_id' => $organizer->id,
+        'category_id' => $category->id,
+    ]);
+
+    $this->actingAs($curator)
+        ->post(route('events.approve', $event))
+        ->assertRedirect();
+
+    expect($organizer->fresh()->notifications)->toHaveCount(1);
+});
+
+test('admin can feature an approved event', function () {
+    $organizer = User::factory()->create(['role' => UserRole::Organizer]);
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+    $category = Category::firstOrFail();
+
+    $event = TourismEvent::factory()->create([
+        'organizer_id' => $organizer->id,
+        'category_id' => $category->id,
+        'status' => 'approved',
+    ]);
+
+    $this->actingAs($admin)
+        ->patch(route('admin.events.featured', $event))
+        ->assertRedirect();
+
+    expect($event->fresh()->featured)->toBeTrue();
+});
+
+test('organizer can delete an owned event', function () {
+    $organizer = User::factory()->create(['role' => UserRole::Organizer]);
+    $category = Category::firstOrFail();
+    $event = TourismEvent::factory()->create([
+        'organizer_id' => $organizer->id,
+        'category_id' => $category->id,
+    ]);
+
+    $this->actingAs($organizer)
+        ->delete(route('events.destroy', $event))
+        ->assertRedirect();
+
+    expect(TourismEvent::find($event->id))->toBeNull();
+});
