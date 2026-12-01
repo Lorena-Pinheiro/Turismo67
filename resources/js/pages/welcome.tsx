@@ -43,7 +43,7 @@ import {
     type EventStatus,
     type TourismEvent,
 } from '@/lib/turismo67';
-import { profileAreaLabels, useWelcomePage } from '@/hooks/use-welcome-page';
+import { profileAreaLabels } from '@/hooks/use-welcome-page';
 
 type PanelRole = 'organizer' | 'curator' | 'admin';
 type Profile = 'visitor' | PanelRole;
@@ -979,8 +979,8 @@ function OrganizerPanel({
                             onChange={(change) =>
                                 setEventStatusFilter(
                                     change.target.value as
-                                    | EventStatus
-                                    | 'Todos',
+                                        | EventStatus
+                                        | 'Todos',
                                 )
                             }
                             aria-label="Filtrar seus envios por status"
@@ -1018,8 +1018,8 @@ function OrganizerPanel({
                             onChange={(change) =>
                                 setEventStatusFilter(
                                     change.target.value as
-                                    | EventStatus
-                                    | 'Todos',
+                                        | EventStatus
+                                        | 'Todos',
                                 )
                             }
                             aria-label="Filtrar seus envios por status"
@@ -1249,8 +1249,8 @@ function CuratorPanel({
                             onChange={(change) =>
                                 setEventStatusFilter(
                                     change.target.value as
-                                    | EventStatus
-                                    | 'Todos',
+                                        | EventStatus
+                                        | 'Todos',
                                 )
                             }
                             aria-label="Filtrar eventos por status"
@@ -1585,8 +1585,8 @@ function AdminPanel({
                                     onChange={(event) =>
                                         setEventStatusFilter(
                                             event.target.value as
-                                            | EventStatus
-                                            | 'Todos',
+                                                | EventStatus
+                                                | 'Todos',
                                         )
                                     }
                                     aria-label="Filtrar eventos por status"
@@ -1880,33 +1880,33 @@ function EventFormModal({
     const [draft, setDraft] = useState<EventDraft>(() =>
         event
             ? {
-                name: event.name,
-                description: event.description,
-                category: event.category,
-                date: event.date,
-                startTime: event.startTime,
-                endTime: event.endTime,
-                venue: event.venue,
-                address: event.address,
-                image: event.image,
-                ticketType: event.ticketType,
-                price: event.price,
-                organizer: 'Marina Costa',
-            }
+                  name: event.name,
+                  description: event.description,
+                  category: event.category,
+                  date: event.date,
+                  startTime: event.startTime,
+                  endTime: event.endTime,
+                  venue: event.venue,
+                  address: event.address,
+                  image: event.image,
+                  ticketType: event.ticketType,
+                  price: event.price,
+                  organizer: 'Marina Costa',
+              }
             : {
-                name: '',
-                description: '',
-                category: categories[0] ?? '',
-                date: dateFromToday(7),
-                startTime: '18:00',
-                endTime: '21:00',
-                venue: '',
-                address: '',
-                image: '',
-                ticketType: 'Gratuito',
-                price: 0,
-                organizer: 'Marina Costa',
-            },
+                  name: '',
+                  description: '',
+                  category: categories[0] ?? '',
+                  date: dateFromToday(7),
+                  startTime: '18:00',
+                  endTime: '21:00',
+                  venue: '',
+                  address: '',
+                  image: '',
+                  ticketType: 'Gratuito',
+                  price: 0,
+                  organizer: 'Marina Costa',
+              },
     );
 
     function updateDraft<Key extends keyof EventDraft>(
@@ -2502,12 +2502,12 @@ export default function Welcome({
                 current.map((event) =>
                     event.id === id
                         ? {
-                            ...event,
-                            ...draft,
-                            status: 'Pendente',
-                            reviewedBy: undefined,
-                            rejectionReason: undefined,
-                        }
+                              ...event,
+                              ...draft,
+                              status: 'Pendente',
+                              reviewedBy: undefined,
+                              rejectionReason: undefined,
+                          }
                         : event,
                 ),
             );
@@ -2597,12 +2597,12 @@ export default function Welcome({
                         onReturnToProfile={
                             profile !== 'visitor' && viewingAgenda
                                 ? () => {
-                                    setViewingAgenda(false);
-                                    window.scrollTo({
-                                        top: 0,
-                                        behavior: 'smooth',
-                                    });
-                                }
+                                      setViewingAgenda(false);
+                                      window.scrollTo({
+                                          top: 0,
+                                          behavior: 'smooth',
+                                      });
+                                  }
                                 : undefined
                         }
                         returnToProfileLabel={
@@ -2641,7 +2641,7 @@ export default function Welcome({
                                         'Aprovado',
                                         undefined,
                                         auth?.user?.name ??
-                                        'Curadoria Turismo67',
+                                            'Curadoria Turismo67',
                                     );
                                     toast.success(
                                         'Evento aprovado e publicado.',
@@ -2653,7 +2653,7 @@ export default function Welcome({
                                         'Reprovado',
                                         reason,
                                         auth?.user?.name ??
-                                        'Curadoria Turismo67',
+                                            'Curadoria Turismo67',
                                     );
                                     toast.success(
                                         'Motivo enviado ao organizador.',
@@ -2667,9 +2667,9 @@ export default function Welcome({
                                 categories={categories}
                                 activeTab={
                                     adminSection as
-                                    | 'events'
-                                    | 'curators'
-                                    | 'categories'
+                                        | 'events'
+                                        | 'curators'
+                                        | 'categories'
                                 }
                                 onTabChange={setAdminSection}
                                 onAddCurator={addCurator}
@@ -2678,9 +2678,9 @@ export default function Welcome({
                                         current.map((curator) =>
                                             curator.id === id
                                                 ? {
-                                                    ...curator,
-                                                    active: !curator.active,
-                                                }
+                                                      ...curator,
+                                                      active: !curator.active,
+                                                  }
                                                 : curator,
                                         ),
                                     )

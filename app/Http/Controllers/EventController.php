@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\UserRole;
 use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\TourismEvent;
@@ -14,11 +15,13 @@ class EventController extends Controller
 {
     public function store(Request $request): RedirectResponse
     {
+        abort_unless($request->user()?->role === UserRole::Organizer, 403);
+
         $data = $this->validateEvent($request);
         $category = Category::where('name', $data['category'])->where('active', true)->firstOrFail();
 
         $image = $this->storeImage($request);
-        if (!$image) {
+        if (! $image) {
             return back()->withErrors(['image' => 'Adicione uma imagem válida para o evento.']);
         }
 
@@ -84,12 +87,15 @@ class EventController extends Controller
         return to_route('home')->with('success', 'Evento excluído.');
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function validateEvent(Request $request): array
     {
         return $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'description' => ['required', 'string', 'max:3000'],
-            'category' => ['required', 'string', Rule::exists('categories', 'name')->where(fn($query) => $query->where('active', true))],
+            'category' => ['required', 'string', Rule::exists('categories', 'name')->where(fn ($query) => $query->where('active', true))],
             'date' => ['required', 'date', 'after_or_equal:today'],
             'startTime' => ['required', 'date_format:H:i'],
             'endTime' => ['required', 'date_format:H:i', 'after:startTime'],
@@ -97,20 +103,26 @@ class EventController extends Controller
             'address' => ['required', 'string', 'max:250'],
             'ticketType' => ['required', 'in:Gratuito,Pago'],
             'price' => ['required', 'numeric', 'min:0'],
-            'image' => ['nullable'],
+            'image' => $request->hasFile('image')
+                ? ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120']
+                : ['nullable', 'string', 'url:http,https', 'max:2048'],
         ]);
     }
 
     private function storeImage(Request $request): ?string
     {
-        if (!$request->hasFile('image')) {
+        if (! $request->hasFile('image')) {
             $url = trim((string) $request->input('image'));
+
             return $url !== '' ? $url : null;
         }
 
-        return '/storage/' . $request->file('image')->store('events', 'public');
+        return '/storage/'.$request->file('image')->store('events', 'public');
     }
 
+    /**
+     * @param  array<string, mixed>  $changes
+     */
     private function audit(Request $request, string $action, ?TourismEvent $event = null, array $changes = []): void
     {
         AuditLog::create([

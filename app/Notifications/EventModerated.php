@@ -10,15 +10,15 @@ class EventModerated extends Notification
 {
     use Queueable;
 
-    public function __construct(private TourismEvent $event)
-    {
-    }
+    public function __construct(private TourismEvent $event) {}
 
+    /** @return array<int, string> */
     public function via(object $notifiable): array
     {
         return ['database'];
     }
 
+    /** @return array<string, mixed> */
     public function toDatabase(object $notifiable): array
     {
         return [

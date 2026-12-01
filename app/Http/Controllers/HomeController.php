@@ -21,7 +21,7 @@ class HomeController extends Controller
             ->orderByDesc('featured')
             ->orderBy('date');
 
-        if (!$user) {
+        if (! $user) {
             $eventQuery->where('status', 'approved')
                 ->whereDate('date', '>=', now()->toDateString());
         } elseif ($user->role === UserRole::Organizer) {
@@ -38,7 +38,7 @@ class HomeController extends Controller
         }
 
         if ($category = trim((string) $request->query('category'))) {
-            $eventQuery->whereHas('category', fn($query) => $query->where('name', $category));
+            $eventQuery->whereHas('category', fn ($query) => $query->where('name', $category));
         }
 
         if ($date = trim((string) $request->query('date'))) {
@@ -52,7 +52,7 @@ class HomeController extends Controller
                 'id' => $event->id,
                 'name' => $event->name,
                 'description' => $event->description,
-                'category' => $event->category?->name ?? 'Sem categoria',
+                'category' => $event->category->name ?? 'Sem categoria',
                 'date' => $date?->format('Y-m-d'),
                 'startTime' => substr((string) $event->start_time, 0, 5),
                 'endTime' => substr((string) $event->end_time, 0, 5),
@@ -76,16 +76,27 @@ class HomeController extends Controller
         });
 
         $categories = Category::where('active', true)->orderBy('name')->pluck('name')->values();
-        $curators = User::where('role', 'curator')->orderBy('name')
-            ->get(['id', 'name', 'email', 'active'])
-            ->map(function (User $curator) {
-                return [
+        $curatorQuery = User::where('role', 'curator')->orderBy('name');
+
+        if ($user?->role === UserRole::Admin) {
+            $curators = $curatorQuery
+                ->get(['id', 'name', 'email', 'active'])
+                ->map(fn (User $curator): array => [
                     'id' => $curator->id,
                     'name' => $curator->name,
                     'email' => $curator->email,
                     'active' => (bool) $curator->active,
-                ];
-            });
+                ]);
+        } else {
+            $curators = $curatorQuery
+                ->where('active', true)
+                ->get(['id', 'name', 'active'])
+                ->map(fn (User $curator): array => [
+                    'id' => $curator->id,
+                    'name' => $curator->name,
+                    'active' => (bool) $curator->active,
+                ]);
+        }
 
         return Inertia::render('welcome', [
             'events' => $events,

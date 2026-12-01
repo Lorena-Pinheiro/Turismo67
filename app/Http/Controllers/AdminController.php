@@ -46,7 +46,7 @@ class AdminController extends Controller
         $this->requireAdmin($request);
         abort_unless($user->role === UserRole::Curator, 404);
 
-        $user->active = !$user->active;
+        $user->active = ! $user->active;
         $user->save();
         $this->audit($request, 'curator.toggled', $user, ['active' => $user->active]);
 
@@ -66,7 +66,7 @@ class AdminController extends Controller
     public function toggleCategory(Request $request, Category $category): RedirectResponse
     {
         $this->requireAdmin($request);
-        $category->active = !$category->active;
+        $category->active = ! $category->active;
         $category->save();
         $this->audit($request, 'category.toggled', $category, ['active' => $category->active]);
 
@@ -93,14 +93,17 @@ class AdminController extends Controller
         $this->requireAdmin($request);
         abort_unless($event->status === 'approved', 422, 'Somente eventos aprovados podem ser destacados.');
 
-        $event->featured = !$event->featured;
+        $event->featured = ! $event->featured;
         $event->save();
         $this->audit($request, 'event.featured_toggled', $event, ['featured' => $event->featured]);
 
         return back()->with('success', 'Destaque atualizado.');
     }
 
-    public function audit(Request $request, string $action, object $subject, array $changes = []): void
+    /**
+     * @param  array<string, mixed>  $changes
+     */
+    public function audit(Request $request, string $action, User|Category|TourismEvent $subject, array $changes = []): void
     {
         AuditLog::create([
             'user_id' => $request->user()->id,

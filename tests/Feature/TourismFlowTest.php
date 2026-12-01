@@ -82,6 +82,59 @@ test('only admin can manage curators and categories', function () {
     expect(Category::where('name', 'Cinema')->exists())->toBeTrue();
 });
 
+test('only organizers can create events', function () {
+    $curator = User::factory()->create(['role' => UserRole::Curator]);
+    $category = Category::firstOrFail();
+
+    $this->actingAs($curator)->post(route('events.store'), [
+        'name' => 'Evento bloqueado',
+        'description' => 'Este envio deve ser proibido.',
+        'category' => $category->name,
+        'date' => now()->addWeek()->toDateString(),
+        'startTime' => '18:00',
+        'endTime' => '21:00',
+        'venue' => 'Centro',
+        'address' => 'Rua Principal',
+        'ticketType' => 'Gratuito',
+        'price' => 0,
+        'image' => 'https://example.com/event.jpg',
+    ])->assertForbidden();
+});
+
+test('event image url is validated', function () {
+    $organizer = User::factory()->create(['role' => UserRole::Organizer]);
+
+    $this->actingAs($organizer)->post(route('events.store'), [
+        'name' => 'Evento inválido',
+        'description' => 'A imagem informada é inválida.',
+        'category' => Category::firstOrFail()->name,
+        'date' => now()->addWeek()->toDateString(),
+        'startTime' => '18:00',
+        'endTime' => '21:00',
+        'venue' => 'Centro',
+        'address' => 'Rua Principal',
+        'ticketType' => 'Gratuito',
+        'price' => 0,
+        'image' => 'not-a-url',
+    ])->assertSessionHasErrors('image');
+});
+
+test('public agenda does not expose curator emails', function () {
+    User::factory()->create([
+        'name' => 'Curadora Pública',
+        'email' => 'private-curator@example.test',
+        'role' => UserRole::Curator,
+        'active' => true,
+    ]);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('welcome')
+            ->missing('curators.0.email'),
+        );
+});
+
 test('public agenda filters approved future events', function () {
     $organizer = User::factory()->create(['role' => UserRole::Organizer]);
     $category = Category::firstOrFail();
@@ -104,5 +157,5 @@ test('public agenda filters approved future events', function () {
 
     $this->get(route('home', ['search' => 'Festival Público']))
         ->assertOk()
-        ->assertInertia(fn($page) => $page->has('events'));
+        ->assertInertia(fn ($page) => $page->has('events'));
 });

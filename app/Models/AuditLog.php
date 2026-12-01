@@ -21,6 +21,7 @@ class AuditLog extends Model
         return ['changes' => 'array'];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

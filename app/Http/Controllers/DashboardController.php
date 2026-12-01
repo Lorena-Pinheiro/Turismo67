@@ -7,8 +7,8 @@ use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\TourismEvent;
 use App\Models\User;
-use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
